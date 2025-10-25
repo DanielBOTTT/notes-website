@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mijn Notities</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      background: #f5f6fa;
+      color: #2f3640;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: #273c75;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+
+    select, input, textarea, button {
+      width: 100%;
+      padding: 0.7rem;
+      margin: 0.4rem 0;
+      border-radius: 8px;
+      border: 1px solid #dcdde1;
+      font-size: 1rem;
+    }
+
+    button {
+      background: #44bd32;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #4cd137;
+    }
+
+    .note {
+      background: white;
+      border-radius: 10px;
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .note small {
+      color: #718093;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    .note button {
+      background: #e84118;
+      padding: 0.4rem;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+
+    footer {
+      background: #dcdde1;
+      padding: 0.5rem;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #636e72;
+    }
+  </style>
+</head>
+<body>
+
+  <header>📝 Mijn Notities</header>
+
+  <main>
+    <label for="notebookSelect"><strong>Kies notitieblok:</strong></label>
+    <select id="notebookSelect"></select>
+
+    <input type="text" id="newNotebookTitle" placeholder="Nieuwe notitieblok titel...">
+    <button id="addNotebookBtn">➕ Notitieblok toevoegen</button>
+
+    <hr>
+
+    <textarea id="newNoteText" placeholder="Nieuwe notitie..."></textarea>
+    <button id="addNoteBtn">💾 Notitie opslaan</button>
+
+    <div id="notesContainer"></div>
+  </main>
+
+  <footer>Gemaakt door jou ✨ Alles wordt lokaal opgeslagen</footer>
+
+  <script>
+    const notebookSelect = document.getElementById('notebookSelect');
+    const newNotebookTitle = document.getElementById('newNotebookTitle');
+    const addNotebookBtn = document.getElementById('addNotebookBtn');
+    const newNoteText = document.getElementById('newNoteText');
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const notesContainer = document.getElementById('notesContainer');
+
+    let notebooks = JSON.parse(localStorage.getItem('notebooks')) || {};
+    let currentNotebook = localStorage.getItem('currentNotebook') || null;
+
+    function saveData() {
+      localStorage.setItem('notebooks', JSON.stringify(notebooks));
+      localStorage.setItem('currentNotebook', currentNotebook);
+    }
+
+    function renderNotebooks() {
+      notebookSelect.innerHTML = '';
+      Object.keys(notebooks).forEach(title => {
+        const option = document.createElement('option');
+        option.value = title;
+        option.textContent = title;
+        if (title === currentNotebook) option.selected = true;
+        notebookSelect.appendChild(option);
+      });
+    }
+
+    function renderNotes() {
+      notesContainer.innerHTML = '';
+      if (!currentNotebook) return;
+      const notes = notebooks[currentNotebook] || [];
+      notes.forEach((note, index) => {
+        const div = document.createElement('div');
+        div.className = 'note';
+        div.innerHTML = `
+          <small>${new Date(note.date).toLocaleString()}</small>
+          <p>${note.text}</p>
+          <button onclick="deleteNote(${index})">🗑 Verwijderen</button>
+        `;
+        notesContainer.prepend(div);
+      });
+    }
+
+    function deleteNote(index) {
+      if (!currentNotebook) return;
+      notebooks[currentNotebook].splice(index, 1);
+      saveData();
+      renderNotes();
+    }
+
+    addNotebookBtn.onclick = () => {
+      const title = newNotebookTitle.value.trim();
+      if (!title) return alert('Geef een titel op');
+      if (notebooks[title]) return alert('Bestaat al');
+      notebooks[title] = [];
+      currentNotebook = title;
+      newNotebookTitle.value = '';
+      saveData();
+      renderNotebooks();
+      renderNotes();
+    };
+
+    addNoteBtn.onclick = () => {
+      const text = newNoteText.value.trim();
+      if (!currentNotebook) return alert('Kies eerst een notitieblok');
+      if (!text) return;
+      notebooks[currentNotebook].push({ text, date: new Date() });
+      newNoteText.value = '';
+      saveData();
+      renderNotes();
+    };
+
+    notebookSelect.onchange = () => {
+      currentNotebook = notebookSelect.value;
+      saveData();
+      renderNotes();
+    };
+
+    // Init
+    renderNotebooks();
+    renderNotes();
+  </script>
+</body>
+</html>
